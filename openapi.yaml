@@ -1,0 +1,92 @@
+openapi: 3.1.0
+info:
+  title: NFL Value API
+  version: "1.1.0"
+servers:
+  - url: https://YOUR-RENDER-URL
+paths:
+  /odds:
+    get:
+      operationId: listBets
+      summary: List candidate bets (e.g., FanDuel +120 or better)
+      parameters:
+        - in: query
+          name: min_odds
+          schema: { type: integer, default: 120 }
+        - in: query
+          name: regions
+          schema: { type: string, default: "us" }
+        - in: query
+          name: date
+          schema: { type: string, nullable: true }
+        - in: query
+          name: only_book
+          schema: { type: string, default: "fanduel" }
+        - in: query
+          name: markets
+          schema: { type: string, default: "h2h,player_pass_receptions" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Bet'
+  /value:
+    get:
+      operationId: valueBets
+      summary: Compute EV/Kelly using a simple modeled prob rule
+      parameters:
+        - in: query
+          name: min_odds
+          schema: { type: integer, default: 120 }
+        - in: query
+          name: regions
+          schema: { type: string, default: "us" }
+        - in: query
+          name: date
+          schema: { type: string, nullable: true }
+        - in: query
+          name: only_book
+          schema: { type: string, default: "fanduel" }
+        - in: query
+          name: markets
+          schema: { type: string, default: "h2h,player_pass_receptions" }
+        - in: query
+          name: modeled_prob
+          schema: { type: number, minimum: 0, maximum: 1, nullable: true }
+        - in: query
+          name: add_edge_points
+          schema: { type: number, nullable: true }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  bets:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Bet'
+components:
+  schemas:
+    Bet:
+      type: object
+      required: [game_id, kickoff, book, market, selection, american_odds, decimal_odds, implied_prob]
+      properties:
+        game_id: { type: string }
+        kickoff: { type: string }
+        book: { type: string }
+        market: { type: string }
+        selection: { type: string }
+        american_odds: { type: integer }
+        decimal_odds: { type: number }
+        implied_prob: { type: number }
+        modeled_hit_prob: { type: number, nullable: true }
+        ev_per_dollar: { type: number, nullable: true }
+        kelly_fraction: { type: number, nullable: true }
+        metadata: { type: object, additionalProperties: true }
